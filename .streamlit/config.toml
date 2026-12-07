@@ -1,0 +1,10 @@
+[server]
+enableStaticServing = true
+
+[theme]
+base = "light"
+primaryColor = "#1d4e89"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
