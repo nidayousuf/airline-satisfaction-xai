@@ -74,6 +74,4 @@ All randomness uses `random_state = 42`.
 
 **Recommendations.** For each low-rated service whose SHAP value is negative, the app raises it to a target rating (default 4) and re-predicts; services are ranked by the gain. Only services the airline can change are considered. These are model-based what-if estimates, not causal effects.
 
-## AI tools
 
-Claude (Anthropic) was used to help write code, notebooks and documentation; all results were run and checked by the author.
