@@ -1,0 +1,7 @@
+{
+  "test_index": 6232,
+  "mean_pairwise_jaccard_top5": 0.8666666666666666,
+  "top3_set_identical_across_seeds": true,
+  "fidelity_mean": 0.621264561307471,
+  "fidelity_std": 0.011290504121545399
+}

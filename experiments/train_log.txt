@@ -1,0 +1,8 @@
+train (103904, 22), test (25976, 22), positive rate 0.433
+logistic_regression  CV AUC 0.9264 ± 0.0013 | test AUC 0.9255 acc 0.8713 | 0.2 min
+random_forest        CV AUC 0.9941 ± 0.0002 | test AUC 0.9943 acc 0.9639 | 4.1 min
+xgboost              CV AUC 0.9953 ± 0.0002 | test AUC 0.9956 acc 0.9649 | 3.6 min
+lightgbm             CV AUC 0.9954 ± 0.0002 | test AUC 0.9955 acc 0.9654 | 9.4 min
+
+Selected final model (best CV ROC-AUC among black-box models): lightgbm
+Saved artifacts to /home/claude/proj/artifacts

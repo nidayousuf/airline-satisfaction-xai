@@ -1,0 +1,39 @@
+{
+  "final_model": "lightgbm",
+  "features": [
+    "gender",
+    "customer_type",
+    "age",
+    "travel_type",
+    "travel_class",
+    "flight_distance",
+    "wifi",
+    "time_convenient",
+    "online_booking",
+    "gate_location",
+    "food_drink",
+    "online_boarding",
+    "seat_comfort",
+    "entertainment",
+    "onboard_service",
+    "leg_room",
+    "baggage",
+    "checkin",
+    "inflight_service",
+    "cleanliness",
+    "departure_delay",
+    "arrival_delay"
+  ],
+  "target": "satisfied (1) vs neutral or dissatisfied (0)",
+  "test_metrics": {
+    "roc_auc": 0.9955470623875413,
+    "accuracy": 0.9654296273483215,
+    "precision": 0.9758992479840536,
+    "recall": 0.9445759887748838,
+    "f1": 0.959982174688057,
+    "log_loss": 0.08242382296064697,
+    "brier": 0.024999048172134015
+  },
+  "cv_folds": 3,
+  "random_state": 42
+}

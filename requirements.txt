@@ -1,0 +1,18 @@
+# Python 3.13 (tested). Pinned so the saved artifacts load identically locally and on Streamlit Cloud.
+streamlit==1.68.0
+plotly==7.2.0
+pandas==3.0.5
+numpy==2.5.3
+scikit-learn==1.9.1
+lightgbm==4.7.0
+xgboost==3.4.1
+shap==0.54.1
+lime==0.2.0.1
+cloudpickle==3.1.2
+joblib==1.6.0
+scipy==1.18.1
+matplotlib==3.11.2
+seaborn==0.13.2
+nbformat==5.11.1
+nbconvert==7.17.2
+ipykernel==7.4.0

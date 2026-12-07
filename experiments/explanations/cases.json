@@ -1,0 +1,221 @@
+{
+  "1_high_fidelity_strong_agreement": {
+    "summary": {
+      "test_index": 6232,
+      "actual": 1,
+      "model_pred": 0.9995318444718381,
+      "lime_fidelity_r2": 0.6177377869710614,
+      "lime_surrogate_pred": 1.3480804297211704,
+      "lime_abs_gap": 0.3485485852493323,
+      "shap_base": 0.39267034206986445,
+      "shap_reconstructed": 0.9995318496708303,
+      "shap_abs_error": 5.198992236721267e-09,
+      "top3_agreement": 0.6666666666666666,
+      "directional_agreement": 1.0,
+      "lime_top3": "travel_type|wifi|customer_type",
+      "shap_top3": "wifi|travel_type|checkin"
+    },
+    "top_features": [
+      {
+        "feature": "Inflight wifi service",
+        "value": 5.0,
+        "lime_weight": 0.4854943358791145,
+        "lime_rule": "wifi > 4.00",
+        "shap_value": 0.28535686615722644,
+        "lime_rank": 2,
+        "shap_rank": 1
+      },
+      {
+        "feature": "Type of Travel",
+        "value": 1.0,
+        "lime_weight": 0.4967030372970558,
+        "lime_rule": "travel_type=1",
+        "shap_value": 0.07634072652953078,
+        "lime_rank": 1,
+        "shap_rank": 2
+      },
+      {
+        "feature": "Checkin service",
+        "value": 5.0,
+        "lime_weight": 0.13735297145124498,
+        "lime_rule": "checkin > 4.00",
+        "shap_value": 0.05271762958218663,
+        "lime_rank": 4,
+        "shap_rank": 3
+      },
+      {
+        "feature": "Baggage handling",
+        "value": 5.0,
+        "lime_weight": 0.11814322807307219,
+        "lime_rule": "4.00 < baggage <= 5.00",
+        "shap_value": 0.04221246886483024,
+        "lime_rank": 5,
+        "shap_rank": 4
+      },
+      {
+        "feature": "Inflight service",
+        "value": 5.0,
+        "lime_weight": 0.09885502798002371,
+        "lime_rule": "4.00 < inflight_service <= 5.00",
+        "shap_value": 0.03946903987747608,
+        "lime_rank": 6,
+        "shap_rank": 5
+      },
+      {
+        "feature": "Customer Type",
+        "value": 1.0,
+        "lime_weight": 0.38354491877367375,
+        "lime_rule": "customer_type=1",
+        "shap_value": 0.02847406372952038,
+        "lime_rank": 3,
+        "shap_rank": 6
+      }
+    ]
+  },
+  "2_low_fidelity": {
+    "summary": {
+      "test_index": 13904,
+      "actual": 0,
+      "model_pred": 0.010023782586917274,
+      "lime_fidelity_r2": 0.4371798999506642,
+      "lime_surrogate_pred": 0.07094051763582132,
+      "lime_abs_gap": 0.06091673504890405,
+      "shap_base": 0.39267034206986445,
+      "shap_reconstructed": 0.010023778931529115,
+      "shap_abs_error": 3.655388158829709e-09,
+      "top3_agreement": 0.6666666666666666,
+      "directional_agreement": 1.0,
+      "lime_top3": "travel_type|customer_type|wifi",
+      "shap_top3": "wifi|customer_type|online_boarding"
+    },
+    "top_features": [
+      {
+        "feature": "Inflight wifi service",
+        "value": 3.0,
+        "lime_weight": -0.09289283357843342,
+        "lime_rule": "2.00 < wifi <= 3.00",
+        "shap_value": -0.1386120494475357,
+        "lime_rank": 3,
+        "shap_rank": 1
+      },
+      {
+        "feature": "Customer Type",
+        "value": 0.0,
+        "lime_weight": -0.3710333221933508,
+        "lime_rule": "customer_type=0",
+        "shap_value": -0.09699227595602274,
+        "lime_rank": 2,
+        "shap_rank": 2
+      },
+      {
+        "feature": "Online boarding",
+        "value": 3.0,
+        "lime_weight": -0.052364907124336536,
+        "lime_rule": "2.00 < online_boarding <= 4.00",
+        "shap_value": -0.04048924937829165,
+        "lime_rank": 5,
+        "shap_rank": 3
+      },
+      {
+        "feature": "Class",
+        "value": 0.0,
+        "lime_weight": -0.05057222409231949,
+        "lime_rule": "travel_class=0",
+        "shap_value": -0.027615073507392927,
+        "lime_rank": 7,
+        "shap_rank": 4
+      },
+      {
+        "feature": "Inflight service",
+        "value": 3.0,
+        "lime_weight": -0.051320456269727296,
+        "lime_rule": "inflight_service <= 3.00",
+        "shap_value": -0.0258731073126071,
+        "lime_rank": 6,
+        "shap_rank": 5
+      },
+      {
+        "feature": "Baggage handling",
+        "value": 4.0,
+        "lime_weight": -0.06219682419802323,
+        "lime_rule": "3.00 < baggage <= 4.00",
+        "shap_value": -0.016576830787617017,
+        "lime_rank": 4,
+        "shap_rank": 6
+      }
+    ]
+  },
+  "3_lime_shap_disagreement": {
+    "summary": {
+      "test_index": 5836,
+      "actual": 1,
+      "model_pred": 0.25744488542029154,
+      "lime_fidelity_r2": 0.44016469726220164,
+      "lime_surrogate_pred": 0.6391110909536694,
+      "lime_abs_gap": 0.3816662055333778,
+      "shap_base": 0.39267034206986445,
+      "shap_reconstructed": 0.2574448857440774,
+      "shap_abs_error": 3.237858869908905e-10,
+      "top3_agreement": 0.3333333333333333,
+      "directional_agreement": 1.0,
+      "lime_top3": "travel_type|customer_type|wifi",
+      "shap_top3": "travel_type|cleanliness|baggage"
+    },
+    "top_features": [
+      {
+        "feature": "Type of Travel",
+        "value": 1.0,
+        "lime_weight": 0.4949204020423777,
+        "lime_rule": "travel_type=1",
+        "shap_value": 0.05161499406186278,
+        "lime_rank": 1,
+        "shap_rank": 1
+      },
+      {
+        "feature": "Cleanliness",
+        "value": 1.0,
+        "lime_weight": -0.04038879320540629,
+        "lime_rule": "cleanliness <= 2.00",
+        "shap_value": -0.04561738464134994,
+        "lime_rank": 8,
+        "shap_rank": 2
+      },
+      {
+        "feature": "Baggage handling",
+        "value": 4.0,
+        "lime_weight": -0.06814156684199302,
+        "lime_rule": "3.00 < baggage <= 4.00",
+        "shap_value": -0.03498565249502236,
+        "lime_rank": 4,
+        "shap_rank": 3
+      },
+      {
+        "feature": "Inflight service",
+        "value": 4.0,
+        "lime_weight": -0.04383902141155348,
+        "lime_rule": "3.00 < inflight_service <= 4.00",
+        "shap_value": -0.027987355388780184,
+        "lime_rank": 7,
+        "shap_rank": 4
+      },
+      {
+        "feature": "Online boarding",
+        "value": 4.0,
+        "lime_weight": -0.055717137306064285,
+        "lime_rule": "2.00 < online_boarding <= 4.00",
+        "shap_value": -0.026846082350969903,
+        "lime_rank": 5,
+        "shap_rank": 5
+      },
+      {
+        "feature": "Customer Type",
+        "value": 1.0,
+        "lime_weight": 0.3716625906973217,
+        "lime_rule": "customer_type=1",
+        "shap_value": 0.02547642325968332,
+        "lime_rank": 2,
+        "shap_rank": 6
+      }
+    ]
+  }
+}
