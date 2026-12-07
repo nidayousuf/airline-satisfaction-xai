@@ -75,25 +75,34 @@ def build_explainers(pipeline, X_train: pd.DataFrame):
                                         model_output="probability")
 
     lime_rows = X_imp.iloc[rng.choice(len(X_imp), N_LIME_TRAIN, replace=False)].values
-    lime_explainer = LimeTabularExplainer(
+    return shap_explainer, make_lime_explainer(lime_rows)
+
+
+def make_lime_explainer(lime_rows: np.ndarray) -> LimeTabularExplainer:
+    """LIME's explainer is rebuilt from its saved training rows instead of being unpickled.
+
+    Its discretizer stores small lambda functions, and pickled lambdas break when the
+    artifact is loaded under a different Python version (e.g. saved on 3.13, served on 3.14).
+    Rebuilding from the same rows with the same random_state gives identical explanations.
+    """
+    explainer = LimeTabularExplainer(
         lime_rows, feature_names=FEATURES, class_names=CLASS_NAMES,
         categorical_features=[FEATURES.index(c) for c in CATEGORICAL],
         mode="classification", discretize_continuous=True, random_state=RANDOM_STATE)
-    return shap_explainer, lime_explainer
+    explainer.training_rows = np.asarray(lime_rows)
+    return explainer
 
 
 def save_explainers(shap_explainer, lime_explainer):
     with open(ARTIFACTS / "shap_explainer.pkl", "wb") as f:
         cloudpickle.dump(shap_explainer, f)
-    with open(ARTIFACTS / "lime_explainer.pkl", "wb") as f:
-        cloudpickle.dump(lime_explainer, f)
+    np.save(ARTIFACTS / "lime_training.npy", lime_explainer.training_rows)
 
 
 def load_explainers():
     with open(ARTIFACTS / "shap_explainer.pkl", "rb") as f:
         shap_explainer = cloudpickle.load(f)
-    with open(ARTIFACTS / "lime_explainer.pkl", "rb") as f:
-        lime_explainer = cloudpickle.load(f)
+    lime_explainer = make_lime_explainer(np.load(ARTIFACTS / "lime_training.npy"))
     return shap_explainer, lime_explainer
 
 
