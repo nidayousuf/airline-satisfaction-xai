@@ -2,7 +2,7 @@
 
 A Streamlit web app where a passenger rates their flight and the airline team sees **whether the passenger is likely satisfied**, **why** (LIME and SHAP explanations with diagnostics) and **what to fix first** (what-if recommendations).
 
-- **Live app:** https://airline-satisfaction-mlops-project.streamlit.app/
+- **Live app:** https://airline-satisfaction-mlops-project.streamlit.app
 - **Repository:** https://github.com/nidayousuf/airline-satisfaction-xai
 - **Dataset:** [Kaggle: Airline Passenger Satisfaction](https://www.kaggle.com/datasets/teejmahal20/airline-passenger-satisfaction) (129,880 passengers, 22 input features, binary target)
 - **Final model:** LightGBM (test ROC-AUC 0.996, accuracy 96.5%)
@@ -25,16 +25,16 @@ Explanation evaluation on 50 random held-out passengers: SHAP reconstruction err
 
 1. **Welcome screen:** choose **Start the survey** to rate a flight yourself, or **Try a real passenger** to load a passenger from the held-out test set (their real answer is shown next to the prediction).
 2. **Passenger survey:** enter trip details and rate 14 services from 1 to 5 stars, or N/A. Inputs are validated before prediction.
-3. **Airline team view:** a gauge with the predicted probability, both class probabilities, and a plain-language summary (what works, what hurts, what to fix first). Tabs:
+3. **Airline team view:** a gauge with the predicted probability, both class probabilities, a plain-language summary (what works, what hurts, what to fix first) and a **recommended action** (follow up with the passenger or not, with the main reason). Tabs:
 
 | Tab | What it shows |
 |---|---|
-| 🔍 Why? | SHAP waterfall and LIME weights for this passenger |
+| 🔍 Why? | SHAP waterfall and LIME weights for this passenger, with a LIME reliability label from local R² |
 | 🧪 Diagnostics | LIME local weighted R², black-box vs surrogate prediction; SHAP baseline, reconstructed output, absolute reconstruction error; output scale |
 | 🤝 LIME vs SHAP | Top-3 feature agreement, directional agreement, side-by-side ranking of all 22 features |
 | 💡 Recommendations | Low-rated services that pull the prediction down, ranked by the gain from raising them to a target rating |
 | 🎛️ What-if | Sliders that re-predict instantly when ratings or delays change |
-| 📊 Airline insights | Global feature importance (mean \|SHAP\|) for all passengers, business class and economy |
+| 📊 Airline insights | Global feature importance (mean \|SHAP\|) for all passengers, business class and economy; global surrogate tree fidelity and this passenger's rule path |
 | ✅ Model check | Runs the saved model on 10–300 real test passengers and compares with their actual answers |
 | ℹ️ Limitations | What the explanations can and cannot tell you |
 
@@ -49,15 +49,18 @@ src/train.py                   tuning (RandomizedSearchCV, 3-fold CV), test eval
 src/explain.py                 LIME + SHAP + diagnostics + agreement + recommendations; builds explainer artifacts
 src/build_app_assets.py        demo passengers + global SHAP importance for the app
 src/evaluate_explanations.py   evaluation on 50 random test rows, 3 case studies, LIME seed stability
+src/global_surrogate.py        global surrogate: decision-tree regressor copying LightGBM probabilities, fidelity R²
 notebooks/01_eda.ipynb         exploratory data analysis
 notebooks/02_model_results.ipynb   CV AUC, test AUC and accuracy, with a live re-check of the saved models
 notebooks/make_*.py            scripts that rebuild and execute the two notebooks
-artifacts/                     model.joblib, baseline_lr.joblib, shap_explainer.pkl, lime_explainer.pkl,
-                               model_meta.json, demo_passengers.csv, global_importance.csv
+artifacts/                     model.joblib, baseline_lr.joblib, shap_explainer.pkl, lime_training.npy,
+                               model_meta.json, demo_passengers.csv, global_importance.csv,
+                               global_surrogate.joblib, global_surrogate_meta.json
 experiments/                   tuning_<model>.csv (every configuration tried), model_comparison.csv,
                                logistic_regression_coefficients.csv, train_log.txt
 experiments/explanations/      per-observation metrics, summaries (all 50 and first 30), 3 case studies,
                                LIME seed-stability results
+experiments/global_surrogate/  fidelity by tree depth, four-groups table, tree rules and figure
 reports/figures/               EDA, model and app screenshots
 static/background.mp4          background video (free stock footage)
 .streamlit/config.toml         theme + static file serving for the video
@@ -89,6 +92,7 @@ python src/train.py                       # tuning + model artifacts (~17 min on
 python src/explain.py                     # build and save SHAP and LIME explainers
 python src/build_app_assets.py            # demo passengers + global importance (~1.5 min)
 python src/evaluate_explanations.py       # explanation evaluation (~20 s)
+python src/global_surrogate.py            # global surrogate tree (~30 s)
 python notebooks/make_results_notebook.py # model results notebook
 ```
 
@@ -107,6 +111,10 @@ All randomness uses `random_state = 42`. Small differences in the last decimals 
 
 **Explanations on the same output and features.** LIME and SHAP both explain P(Satisfied) on the **probability** scale. SHAP uses interventional TreeSHAP with `model_output="probability"` and 100 background passengers, so baseline + Σ SHAP reproduces the model output. Categoricals are integer-coded rather than one-hot encoded, so both methods map 1:1 to the 22 original inputs.
 
+**Portable LIME artifact.** LIME's explainer contains small lambda functions that do not survive pickling across Python versions (the first cloud deployment ran Python 3.14 while the artifacts were saved with 3.13, and loading the pickled LIME explainer failed). The app therefore saves LIME's 10,000 training rows (`lime_training.npy`) and rebuilds the explainer with the same `random_state` at start-up, which gives identical explanations under any Python version.
+
+**Global surrogate.** A depth-4 decision-tree **regressor** (15 leaves) is trained on LightGBM's predicted probabilities, not on the labels, because the target is a continuous probability. On the test set it reaches fidelity R² 0.776 and agrees with LightGBM's decision for 90.5% of passengers. Its first split is online boarding, then wifi and type of travel, matching SHAP.
+
 **Rating 0 = not applicable.** The survey uses 0 for "not applicable", not "worst". It is kept as a distinct value that tree models can split on; the app offers an explicit N/A option.
 
 **Recommendations.** For each low-rated service whose SHAP value is negative, the app raises it to a target rating (default 4) and re-predicts; services are ranked by the gain. Only services the airline can change are considered. These are model-based what-if estimates, not causal effects.
@@ -116,3 +124,9 @@ All randomness uses `random_state = 42`. Small differences in the last decimals 
 - Ratings and the satisfaction label come from the same survey, so the model predicts the passenger's overall answer rather than future behaviour.
 - LIME's linear surrogate fits poorly where the model is very confident (probabilities near 0 or 1) and cannot represent interactions such as a high wifi rating outweighing travel type; mean local fidelity is about 0.50.
 - Explanations show how the model reacts to inputs, not proven causes. Correlated inputs (e.g. departure and arrival delay) can share or swap credit.
+
+## Author and AI tools
+
+Nida Yousuf, MSCS, IBA Karachi (individual project).
+
+Claude (Anthropic) was used to help write code, notebooks and documentation. All results were run and checked by the author.

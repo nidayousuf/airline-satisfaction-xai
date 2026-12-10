@@ -4,6 +4,8 @@ Run locally:  streamlit run app.py
 The app only LOADS saved artifacts (model + explainers); it never retrains.
 """
 import json
+
+import joblib
 import sys
 from pathlib import Path
 
@@ -59,10 +61,12 @@ def load_all():
     meta = json.loads((ARTIFACTS / "model_meta.json").read_text())
     demo = pd.read_csv(ARTIFACTS / "demo_passengers.csv")
     gi = pd.read_csv(ARTIFACTS / "global_importance.csv")
-    return model, shap_exp, lime_exp, meta, demo, gi
+    surrogate = joblib.load(ARTIFACTS / "global_surrogate.joblib")
+    surrogate_meta = json.loads((ARTIFACTS / "global_surrogate_meta.json").read_text())
+    return model, shap_exp, lime_exp, meta, demo, gi, surrogate, surrogate_meta
 
 
-MODEL, SHAP_EXP, LIME_EXP, META, DEMO, GLOBAL_IMP = load_all()
+MODEL, SHAP_EXP, LIME_EXP, META, DEMO, GLOBAL_IMP, SURROGATE, SURROGATE_META = load_all()
 
 
 @st.cache_data(show_spinner="Explaining the prediction with LIME and SHAP…", max_entries=64)
@@ -258,6 +262,57 @@ def team_summary(res: dict, recs: list) -> str:
     return "  \n".join(lines)
 
 
+def recommended_action(res: dict, recs: list) -> tuple[str, str]:
+    """A single decision for the airline team, like 'discharge or not' in a hospital tool."""
+    p = res["model_pred"]
+    if p >= .5:
+        return "ok", "✅ **Recommended action: no follow-up needed.** Keep the current service level for this passenger."
+    if recs:
+        r = recs[0]
+        return "act", (f"⚠️ **Recommended action: follow up with this passenger.** Main reason: **{r['label']}** "
+                       f"({r['current']}/5). {r['suggestion']}")
+    sv = pd.Series(res["shap"]["values"])
+    worst = sv.idxmin()
+    return "act", (f"⚠️ **Recommended action: follow up with this passenger.** Main reason: **{short(worst)}** "
+                   f"({value_text(worst, st.session_state.inputs[worst])}), which the airline cannot change directly, "
+                   "so a personal apology or goodwill gesture is the best response.")
+
+
+def lime_reliability(r2: float) -> tuple[str, str]:
+    """Course rule: check local R² before reading LIME's weights (cut-offs are rules of thumb)."""
+    if r2 >= 0.8:
+        return "success", f"🟢 **LIME reliability: high** (local R² = {r2:.2f}). LIME's weights can be read directly for this passenger."
+    if r2 >= 0.5:
+        return "warning", (f"🟡 **LIME reliability: moderate** (local R² = {r2:.2f}). Trust LIME's main factors and their "
+                           "direction, not the exact weights. SHAP is exact and drives the summary and recommendations.")
+    return "error", (f"🔴 **LIME reliability: weak** (local R² = {r2:.2f}). LIME's simple model copies the black box poorly "
+                     "here, so rely on SHAP for this passenger.")
+
+
+def surrogate_path(values: dict) -> tuple[list[str], float]:
+    """The global surrogate tree's rule path for one passenger, in plain words."""
+    t = SURROGATE.tree_
+    x = np.array([[values[f] for f in FEATURES]], dtype=float)
+    node, steps = 0, []
+    while t.children_left[node] != -1:
+        f = FEATURES[t.feature[node]]
+        thr = t.threshold[node]
+        went_left = x[0, t.feature[node]] <= thr
+        if f in LABELS:
+            options = [lbl for code, lbl in LABELS[f].items() if (code <= thr) == went_left]
+            steps.append(f"{short(f)} is {' or '.join(options)}")
+        elif f in RATING_UI:
+            k = int(np.floor(thr))                    # ratings are integers: x <= k.5 means "k or lower"
+            if went_left:
+                steps.append(f"{short(f)} is N/A" if k == 0 else f"{short(f)} rated {k} or lower")
+            else:
+                steps.append(f"{short(f)} rated {k + 1} or higher")
+        else:
+            steps.append(f"{short(f)} {'≤' if went_left else '>'} {thr:,.0f}")
+        node = t.children_left[node] if went_left else t.children_right[node]
+    return steps, float(t.value[node].ravel()[0])
+
+
 # ----------------------------------------------------------------------------- sidebar
 def sidebar():
     with st.sidebar:
@@ -395,6 +450,8 @@ def page_results():
                         f"{'✅ model was right' if right else '❌ model was wrong'}</span>", unsafe_allow_html=True)
         st.markdown("#### Summary for the team")
         st.markdown(team_summary(res, recs))
+        kind, text = recommended_action(res, recs)
+        (st.success if kind == "ok" else st.warning)(text)
 
     tabs = st.container(key="tabcard").tabs(["🔍 Why?", "🧪 Diagnostics", "🤝 LIME vs SHAP", "💡 Recommendations", "🎛️ What-if",
                     "📊 Airline insights", "✅ Model check", "ℹ️ Limitations"])
@@ -402,14 +459,17 @@ def page_results():
     with tabs[0]:
         st.caption(f"Both methods explain the **same output**: {OUTPUT_SCALE}, using the 22 original survey fields. "
                    "Green pushes towards *Satisfied*, red towards *Dissatisfied*.")
+        rel_kind, rel_text = lime_reliability(res["lime"]["fidelity_r2"])
         a, b = st.columns(2)
         a.plotly_chart(shap_waterfall(res, v), width="stretch")
         b.plotly_chart(lime_bars(res), width="stretch")
+        with b:
+            getattr(st, rel_kind)(rel_text)
         with st.expander("How to read these charts"):
             st.markdown("- **SHAP** starts from the average prediction over reference passengers (the baseline) and adds one "
                         "contribution per answer; the bars add up exactly to this passenger's prediction.\n"
                         "- **LIME** creates thousands of slightly changed versions of this passenger, asks the model about each, "
-                        "and fits a simple weighted linear model around this point. Each bar is a weight in that simple model, "
+                        "and fits a simple weighted linear regression to their predicted probabilities around this point. Each bar is a weight in that simple model, "
                         "attached to a condition such as *wifi ≤ 2*.")
 
     with tabs[1]:
@@ -417,6 +477,7 @@ def page_results():
         l, s = st.columns(2)
         with l:
             st.markdown("##### LIME diagnostics")
+            getattr(st, rel_kind)(rel_text)
             st.metric("Local weighted fidelity (R²)", f"{res['lime']['fidelity_r2']:.3f}",
                       help="How well LIME's simple model fits the black-box model on the weighted neighbourhood (1 = perfect).")
             st.metric("Black-box model prediction at this passenger", f"{p:.4f}")
@@ -513,6 +574,24 @@ def page_results():
                           title=f"What drives satisfaction overall — {group.lower()}")
         st.plotly_chart(fig, width="stretch")
         st.caption("Computed once on 2,000 held-out test passengers and saved as an artifact.")
+
+        st.markdown("#### One simple rulebook for everyone (global surrogate)")
+        sm = SURROGATE_META
+        st.markdown("A small **decision-tree regressor** was trained to copy the black box's predicted probabilities "
+                    f"(depth {sm['max_depth']}, {sm['leaves']} rules). It is easy to read, but it is only a copy, so its "
+                    "fidelity is shown first.")
+        g1, g2, g3 = st.columns(3)
+        g1.metric("Fidelity R² (vs LightGBM)", f"{sm['fidelity_r2_test']:.3f}",
+                  help="How well the tree's probabilities match LightGBM's on the test set (1 = perfect copy).")
+        g2.metric("Agrees with LightGBM's decision", f"{sm['class_agreement']:.1%}")
+        g3.metric("Tree accuracy vs LightGBM", f"{sm['surrogate_accuracy']:.1%} vs {sm['black_box_accuracy']:.1%}")
+        steps, leaf = surrogate_path(v)
+        st.markdown("**This passenger's rule:** " + " → ".join(f"*{x}*" for x in steps)
+                    + f" → typical chance of being satisfied: **{leaf:.0%}**  \n"
+                    f"<span class='small'>(LightGBM's own prediction for this passenger: {p:.0%})</span>",
+                    unsafe_allow_html=True)
+        st.caption("The tree's first split is online boarding, then wifi and type of travel: the same factors SHAP ranks highest. "
+                   "Because it is a simplified copy, it can differ from LightGBM for individual passengers.")
 
     with tabs[6]:
         st.markdown("Run the saved model on **real passengers from the held-out test set** (never seen in training) "

@@ -1,0 +1,14 @@
+{
+  "max_depth": 4,
+  "leaves": 15,
+  "fidelity_r2_test": 0.7764786523193647,
+  "class_agreement": 0.9054126886356637,
+  "black_box_accuracy": 0.9654296273483215,
+  "surrogate_accuracy": 0.8879350169387127,
+  "four_groups": {
+    "both_correct": 22843,
+    "black_box_correct_surrogate_wrong": 2235,
+    "surrogate_correct_black_box_wrong": 222,
+    "both_wrong": 676
+  }
+}

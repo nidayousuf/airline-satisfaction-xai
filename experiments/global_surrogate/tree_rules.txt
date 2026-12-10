@@ -1,0 +1,43 @@
+|--- Online boarding <= 3.5
+|   |--- Inflight wifi service <= 0.5
+|   |   |--- Inflight entertainment <= 1.5
+|   |   |   |--- value: [1.0]
+|   |   |--- Inflight entertainment >  1.5
+|   |   |   |--- Type of Travel <= 0.5
+|   |   |   |   |--- value: [1.0]
+|   |   |   |--- Type of Travel >  0.5
+|   |   |   |   |--- value: [1.0]
+|   |--- Inflight wifi service >  0.5
+|   |   |--- Inflight wifi service <= 3.5
+|   |   |   |--- Class <= 1.5
+|   |   |   |   |--- value: [0.0]
+|   |   |   |--- Class >  1.5
+|   |   |   |   |--- value: [0.2]
+|   |   |--- Inflight wifi service >  3.5
+|   |   |   |--- Inflight wifi service <= 4.5
+|   |   |   |   |--- value: [0.5]
+|   |   |   |--- Inflight wifi service >  4.5
+|   |   |   |   |--- value: [1.0]
+|--- Online boarding >  3.5
+|   |--- Type of Travel <= 0.5
+|   |   |--- Inflight wifi service <= 4.5
+|   |   |   |--- Inflight wifi service <= 3.5
+|   |   |   |   |--- value: [0.0]
+|   |   |   |--- Inflight wifi service >  3.5
+|   |   |   |   |--- value: [0.3]
+|   |   |--- Inflight wifi service >  4.5
+|   |   |   |--- Inflight entertainment <= 4.5
+|   |   |   |   |--- value: [1.0]
+|   |   |   |--- Inflight entertainment >  4.5
+|   |   |   |   |--- value: [1.0]
+|   |--- Type of Travel >  0.5
+|   |   |--- Inflight entertainment <= 3.5
+|   |   |   |--- Online boarding <= 4.5
+|   |   |   |   |--- value: [0.5]
+|   |   |   |--- Online boarding >  4.5
+|   |   |   |   |--- value: [1.0]
+|   |   |--- Inflight entertainment >  3.5
+|   |   |   |--- Customer Type <= 0.5
+|   |   |   |   |--- value: [0.6]
+|   |   |   |--- Customer Type >  0.5
+|   |   |   |   |--- value: [1.0]
