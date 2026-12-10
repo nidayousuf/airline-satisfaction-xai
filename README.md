@@ -87,12 +87,12 @@ The app opens at http://localhost:8501. It needs only the files in `artifacts/`;
 Download `train.csv` and `test.csv` from Kaggle into `data/`, then run from the project root:
 
 ```bash
-python notebooks/make_eda_notebook.py     # EDA notebook (~1 min)
-python src/train.py                       # tuning + model artifacts (~17 min on 2 CPU cores)
+python notebooks/make_eda_notebook.py     # EDA notebook 
+python src/train.py                       # tuning + model artifacts 
 python src/explain.py                     # build and save SHAP and LIME explainers
-python src/build_app_assets.py            # demo passengers + global importance (~1.5 min)
-python src/evaluate_explanations.py       # explanation evaluation (~20 s)
-python src/global_surrogate.py            # global surrogate tree (~30 s)
+python src/build_app_assets.py            # demo passengers + global importance 
+python src/evaluate_explanations.py       # explanation evaluation 
+python src/global_surrogate.py            # global surrogate tree 
 python notebooks/make_results_notebook.py # model results notebook
 ```
 
