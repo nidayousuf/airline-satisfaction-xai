@@ -1,4 +1,4 @@
-# ✈️ SkyVoice: Explainable Airline Passenger Satisfaction
+# SkyVoice: Explainable Airline Passenger Satisfaction
 
 A Streamlit web app where a passenger rates their flight and the airline team sees **whether the passenger is likely satisfied**, **why** (LIME and SHAP explanations with diagnostics) and **what to fix first** (what-if recommendations).
 
@@ -29,14 +29,14 @@ Explanation evaluation on 50 random held-out passengers: SHAP reconstruction err
 
 | Tab | What it shows |
 |---|---|
-| 🔍 Why? | SHAP waterfall and LIME weights for this passenger, with a LIME reliability label from local R² |
-| 🧪 Diagnostics | LIME local weighted R², black-box vs surrogate prediction; SHAP baseline, reconstructed output, absolute reconstruction error; output scale |
-| 🤝 LIME vs SHAP | Top-3 feature agreement, directional agreement, side-by-side ranking of all 22 features |
-| 💡 Recommendations | Low-rated services that pull the prediction down, ranked by the gain from raising them to a target rating |
-| 🎛️ What-if | Sliders that re-predict instantly when ratings or delays change |
-| 📊 Airline insights | Global feature importance (mean \|SHAP\|) for all passengers, business class and economy; global surrogate tree fidelity and this passenger's rule path |
-| ✅ Model check | Runs the saved model on 10–300 real test passengers and compares with their actual answers |
-| ℹ️ Limitations | What the explanations can and cannot tell you |
+| Why? | SHAP waterfall and LIME weights for this passenger, with a LIME reliability label from local R² |
+| Diagnostics | LIME local weighted R², black-box vs surrogate prediction; SHAP baseline, reconstructed output, absolute reconstruction error; output scale |
+| LIME vs SHAP | Top-3 feature agreement, directional agreement, side-by-side ranking of all 22 features |
+| Recommendations | Low-rated services that pull the prediction down, ranked by the gain from raising them to a target rating |
+| What-if | Sliders that re-predict instantly when ratings or delays change |
+| Airline insights | Global feature importance (mean \|SHAP\|) for all passengers, business class and economy; global surrogate tree fidelity and this passenger's rule path |
+| Model check | Runs the saved model on 10–300 real test passengers and compares with their actual answers |
+| Limitations | What the explanations can and cannot tell you |
 
 The sidebar has a background-video switch, the LIME random seed (to show LIME's stability), the recommendation target rating and a model card.
 
@@ -69,7 +69,7 @@ requirements.txt               pinned dependencies
 
 ## Run the app locally
 
-Requires **Python 3.13** (the version used to save the artifacts).
+Tested with **Python 3.13 and 3.14**.
 
 ```bash
 git clone https://github.com/nidayousuf/airline-satisfaction-xai.git
@@ -102,8 +102,8 @@ All randomness uses `random_state = 42`. Small differences in the last decimals 
 
 1. Code and artifacts are pushed to this public GitHub repository (Kaggle CSVs excluded).
 2. On [share.streamlit.io](https://share.streamlit.io): **Create app → Deploy a public app from GitHub**, repository `nidayousuf/airline-satisfaction-xai`, branch `main`, main file `app.py`.
-3. **Advanced settings → Python 3.13**, so the pickled model and explainers load with the same library versions they were saved with.
-4. Streamlit installs `requirements.txt` and starts the app. On each request the app loads the cached artifacts with `@st.cache_resource`; it never retrains.
+3. Streamlit installs the pinned `requirements.txt` (the live app runs on Python 3.14) and starts the app.
+4. On each request the app loads the cached artifacts with `@st.cache_resource`; it never retrains.
 
 ## Design decisions
 
@@ -111,7 +111,7 @@ All randomness uses `random_state = 42`. Small differences in the last decimals 
 
 **Explanations on the same output and features.** LIME and SHAP both explain P(Satisfied) on the **probability** scale. SHAP uses interventional TreeSHAP with `model_output="probability"` and 100 background passengers, so baseline + Σ SHAP reproduces the model output. Categoricals are integer-coded rather than one-hot encoded, so both methods map 1:1 to the 22 original inputs.
 
-**Portable LIME artifact.** LIME's explainer contains small lambda functions that do not survive pickling across Python versions (the first cloud deployment ran Python 3.14 while the artifacts were saved with 3.13, and loading the pickled LIME explainer failed). The app therefore saves LIME's 10,000 training rows (`lime_training.npy`) and rebuilds the explainer with the same `random_state` at start-up, which gives identical explanations under any Python version.
+**Portable LIME artifact.** LIME's explainer contains small lambda functions that do not survive pickling across Python versions (the cloud ran Python 3.14 while the artifacts were saved with 3.13, and loading the pickled LIME explainer failed). The app therefore saves LIME's 10,000 training rows (`lime_training.npy`) and rebuilds the explainer with the same `random_state` at start-up, which gives identical explanations under both versions.
 
 **Global surrogate.** A depth-4 decision-tree **regressor** (15 leaves) is trained on LightGBM's predicted probabilities, not on the labels, because the target is a continuous probability. On the test set it reaches fidelity R² 0.776 and agrees with LightGBM's decision for 90.5% of passengers. Its first split is online boarding, then wifi and type of travel, matching SHAP.
 
@@ -121,12 +121,10 @@ All randomness uses `random_state = 42`. Small differences in the last decimals 
 
 ## Limitations
 
-- Ratings and the satisfaction label come from the same survey, so the model predicts the passenger's overall answer rather than future behaviour.
-- LIME's linear surrogate fits poorly where the model is very confident (probabilities near 0 or 1) and cannot represent interactions such as a high wifi rating outweighing travel type; mean local fidelity is about 0.50.
-- Explanations show how the model reacts to inputs, not proven causes. Correlated inputs (e.g. departure and arrival delay) can share or swap credit.
+- **Same survey:** the ratings and the satisfaction label come from the same survey, so the model predicts the passenger's overall answer and cannot predict satisfaction before the survey is filled in.
+- **Merged classes:** "neutral" and "dissatisfied" are one class, so the model cannot tell how unhappy a passenger is.
+- **Little background about the data:** the airline, routes and time period are not documented and there is no date column, so results may not carry over to other airlines, and changes over time cannot be tested.
+- **Survey responders only:** passengers who skip the survey may differ, and factors such as ticket price, route and weather are missing.
+- **LIME fidelity is moderate (mean R² ≈ 0.50):** it is lowest for uncertain passengers near the 0.5 decision line, where the model is strongly non-linear, and LIME samples its neighbourhood from the whole training data. The app's summary and recommendations therefore rely on SHAP.
+- **Not causal:** explanations show how the model reacts to inputs, not proven causes. Correlated inputs (e.g. departure and arrival delay) can share or swap credit.
 
-## Author and AI tools
-
-Nida Yousuf, MSCS, IBA Karachi (individual project).
-
-Claude (Anthropic) was used to help write code, notebooks and documentation. All results were run and checked by the author.
